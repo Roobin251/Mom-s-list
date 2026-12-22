@@ -167,6 +167,7 @@ public class MainActivity extends Activity {
         items.clear();undo=null;
         if(!me.isEmpty())decode(account.getString(key(),"[]"));
     }
+    @Override public Object onRetainNonConfigurationInstance(){return Boolean.TRUE;}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         prefs=getSharedPreferences("shopping",MODE_PRIVATE);
@@ -191,7 +192,7 @@ public class MainActivity extends Activity {
         page.setFocusableInTouchMode(true);scroll.addView(page);
         nav=put(frame,line(false),0,false);
         nav.setBackgroundColor(WHITE);nav.setPadding(dp(4),dp(5),dp(4),dp(5));
-        showOnStart=state==null;
+        showOnStart=getLastNonConfigurationInstance()==null;
         screen(state==null?0:state.getInt("tab"));
         if(state!=null&&tab==0&&!me.isEmpty()){
             name.setText(state.getString("name",""));qty.setText(state.getString("qty",""));unit.setSelection(state.getInt("unit"));
