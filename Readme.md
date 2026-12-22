@@ -2,9 +2,11 @@
 
 [Open the Android project](android/) · [MainActivity.java](android/app/src/main/java/com/vyomantra/momslist/MainActivity.java) · [Debug builds and phone previews](https://github.com/Roobin251/Mom-s-list/actions/workflows/moms-debug.yml)
 
-**Android prototype · v0.2.0**
+**Family preview · v0.3.0**
 
-Open the `android` folder in Android Studio. The offline app supports typed lists, English and Tamil controls, quick picks, progress, editing, undo and sharing. The welcome screen shows the basket logo, then rotates through four quotes saved locally. Tap to skip it.
+[Founder’s icon folder](android/app/src/main/assets/product-icons/) · [Product and filename list](android/app/src/main/assets/product-icons/icon-manifest.csv) · [Supabase setup and testing](android/README.md)
+
+This version adds required sign-in, editable personal and household baskets, one-use sharing links, saved trips, dark mode and photo comments. It uses scheduled notifications and a catalogue of 4,024 generic entries including variants. Google sign-in and email delivery depend on provider settings. Read the preview limits before testing with family.
 
 From a successful Android debug run, download **MomsList-debug** and extract `app-debug.apk`. **Phone-screens** contains emulator screenshots. Debug builds can have different signing keys. Share a copy of any important list before uninstalling an earlier build, as uninstalling removes local data.
 
