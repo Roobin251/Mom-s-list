@@ -8,9 +8,27 @@ Open the `android` folder in Android Studio. The offline app supports typed list
 
 From a successful Android debug run, download **MomsList-debug** and extract `app-debug.apk`. **Phone-screens** contains emulator screenshots. Debug builds can have different signing keys. Share a copy of any important list before uninstalling an earlier build, as uninstalling removes local data.
 
-The planning document below includes future ideas beyond the current build.
+## Family edition · agreed scope
+
+A product of Vyomantra Technologies. This is the development plan following the v0.2 prototype. See the Android folder for build instructions and tested capabilities.
+
+| Area | Product decisions |
+| --- | --- |
+| Accounts | Require email/password or Google sign-in. No guest mode. Support profile pictures and offline use after login. |
+| Groups | Members can invite by default. Admins can restrict invitations. Share the active list, track who picked items and notify shoppers about changes. |
+| Direct sharing | Send an import link through WhatsApp. Recipients can save a copy without joining a household. |
+| Shopping | Include comments, reference photos and deletable local trip history. Keep budgeting and voice input for later. |
+| Catalogue | Aim for 4,000+ generic Indian products across 40+ categories. Keep custom entry available. Use one common placeholder until the founder supplies artwork by filename. |
+| Languages | English, Tamil, Hindi, Kannada, Telugu and Malayalam, in that order. |
+| Design | Light and dark themes, a branded welcome screen and the four rotating quotes. |
+| Backend | Supabase for accounts and shared data. Device-only history does not follow users between phones. |
+
+Never commit private credentials, signing keys or account data. Google sign-in and background notifications require configured providers.
 
 ---
+
+<details>
+<summary>Original planning document (historical)</summary>
 
 ## Product Planning & Technical Specification
 
@@ -460,3 +478,5 @@ assistance based on actual user demand.
 **Project Management and Product Planning**
 
 *Draft for internal discussion and approval.*
+
+</details>
