@@ -1,0 +1,77 @@
+name: Offline phone check
+on:
+  push:
+    branches: [android/moms-list]
+    paths: ['.github/workflows/moms-smoke.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MomsList-debug
+          github-token: ${{ github.token }}
+          run-id: 51091537301
+      - name: Start a small Android 11 device
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          sudo chown "$(id -u)" /dev/kvm
+          sdkmanager "system-images;android-30;google_apis;x86_64" >/dev/null
+          echo no | avdmanager create avd -n shopping -k "system-images;android-30;google_apis;x86_64"
+          emulator -avd shopping -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 1536 > /tmp/emu.log 2>&1 &
+          timeout 180 adb wait-for-device || { cat /tmp/emu.log; exit 1; }
+          timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb shell wm size 720x1280
+          adb shell wm density 320
+          adb shell input keyevent 82
+          adb shell wm dismiss-keyguard
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb install app-debug.apk
+          stat -c "%s bytes" app-debug.apk
+      - name: Exercise list in both languages without connectivity
+        run: |
+          python3 - <<'PY'
+          import subprocess as sp, time, re, xml.etree.ElementTree as ET
+          def shell(*args):
+              return sp.check_output(['adb','shell',*map(str,args)],text=True)
+          def start():
+              print(shell('am','start','-W','-n','com.vyomantra.momslist/.MainActivity'))
+              time.sleep(1)
+          def find(text, tap=False):
+              for i in range(3):
+                  time.sleep(.4)
+                  shell('uiautomator','dump','/sdcard/ui.xml')
+                  xml=shell('cat','/sdcard/ui.xml')
+                  nodes=list(ET.fromstring(xml).iter('node'))
+                  for n in nodes:
+                      if text in (n.get('text'),n.get('content-desc')):
+                          if tap:
+                              a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds')))
+                              shell('input','tap',(a+c)//2,(b+d)//2)
+                          print('Found',text)
+                          return
+              print([n.get('text') for n in nodes])
+              print(shell('logcat','-b','crash','-d')[-1800:])
+              raise AssertionError(text)
+          start()
+          find('Rice',True)
+          shell('input','text','2')
+          shell('input','keyevent','111')
+          find('+ Add',True)
+          find('Rice\n2 kg',True)
+          find('1 of 1 picked  ·  All done!')
+          shell('am','force-stop','com.vyomantra.momslist')
+          start()
+          find('Rice\n2 kg')
+          find('தமிழ்',True)
+          find('அரிசி',True)
+          shell('input','keyevent','111')
+          find('+ சேர்',True)
+          find('அரிசி\n1 kg')
+          find('Rice\n2 kg')
+          PY
