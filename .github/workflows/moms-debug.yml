@@ -1,7 +1,7 @@
 name: Android debug
 on:
   push:
-    branches: [main, android/market-refresh]
+    branches: [main, android/household]
     paths: ['android/**', '.github/workflows/moms-debug.yml', '.github/workflows/moms-smoke.yml']
 permissions:
   contents: read
@@ -22,6 +22,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+      - name: Check catalogue and public auth provider settings
+        run: |
+          python3 - <<'PY'
+          import csv, urllib.request, json
+          with open('app/src/main/assets/product-icons/icon-manifest.csv') as f:
+              rows=list(csv.DictReader(f))
+          assert len(rows)>=4000 and len({r["filename"] for r in rows})==len(rows)
+          print(len(rows),'unique icon names')
+          try:
+              req=urllib.request.Request("https://npdmomhxedfykwswwrhi.supabase.co/auth/v1/settings",headers={"apikey":"sb_publishable_nlwIr-1vZquBEGFxOjuVxQ_0nmZUNkG"})
+              data=json.load(urllib.request.urlopen(req,timeout=8))
+              print("Google enabled:",data["external"]["google"],"Email enabled:",data["external"]["email"])
+          except Exception as err:
+              print("Auth settings unavailable",str(err))
+          PY
       - run: gradle :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
