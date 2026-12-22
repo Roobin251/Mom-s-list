@@ -21,9 +21,17 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           sudo chown "$(id -u)" /dev/kvm
           sdkmanager "system-images;android-30;google_apis;x86_64" >/dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n shopping -k "system-images;android-30;google_apis;x86_64"
+          config=$(find "$HOME" -name shopping.ini -print -quit)
+          if [ -n "$config" ]; then export ANDROID_AVD_HOME="$(dirname "$config")"; fi
+          emulator -list-avds | grep shopping
           emulator -avd shopping -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 1536 > /tmp/emu.log 2>&1 &
-          timeout 180 adb wait-for-device || { cat /tmp/emu.log; exit 1; }
+          pid=$!
+          sleep 5
+          kill -0 "$pid" || { cat /tmp/emu.log; exit 1; }
+          timeout 90 adb wait-for-device || { cat /tmp/emu.log; exit 1; }
           timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
           adb shell wm size 720x1280
           adb shell wm density 320
