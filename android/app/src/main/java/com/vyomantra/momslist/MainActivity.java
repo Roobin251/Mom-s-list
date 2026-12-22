@@ -136,7 +136,7 @@ public class MainActivity extends Activity {
         e.setPadding(dp(12),dp(8),dp(10),dp(8)); return e;
     }
     Spinner units(String current){
-        Spinner s=new Spinner(this); s.setContentDescription(t("Unit","அலகு"));
+        Spinner s=new Spinner(this); s.setContentDescription(tr("Unit|அலகு|इकाई|ಘಟಕ|యూనిట్|യൂണിറ്റ്"));
         ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,units);
         a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         s.setAdapter(a); s.setSelection(Math.max(0,a.getPosition(current)));
@@ -251,6 +251,9 @@ public class MainActivity extends Activity {
             });
         }
         if(account.getBoolean("alerts",false))Alerts.schedule(this,true);
+        if("recover".equals(cloud.prefs.getString("flow",""))){
+            cloud.prefs.edit().remove("flow").apply();changePassword();
+        }
         loadProfile();
         pending();
     }
@@ -280,7 +283,7 @@ public class MainActivity extends Activity {
         action("Forgot password?",PAPER,v->{
             String mail=email.getText().toString().trim();
             if(!android.util.Patterns.EMAIL_ADDRESS.matcher(mail).matches()){email.setError("Enter email");return;}
-            request(()->cloud.request("/auth/v1/recover",Cloud.obj("email",mail),null),j->tip("Check your inbox for a recovery link."));
+            request(()->Cloud.obj("ok",cloud.login("recover",Cloud.obj("email",mail))),j->tip("Check your inbox for a recovery link."));
         });
         languageButton();
     }
@@ -384,7 +387,7 @@ public class MainActivity extends Activity {
     }};
     void sync(){
         if(!started||me.isEmpty()||room.isEmpty()||loading||tab!=0||busy)return;
-        String id=room,user=me,k=key(),snapshot=encode();
+        String id=room,user=me,k=key(),snapshot=account.getString(key(),"[]");
         long rev=account.getLong("rev."+room,-1);
         boolean dirty=account.getBoolean("dirty."+id,false);
         loading=true;
@@ -439,6 +442,16 @@ public class MainActivity extends Activity {
             }catch(Exception ignored){}
         }
     }
+    void changePassword(){
+        EditText password=input("New password","");
+        password.setInputType(129);password.setSaveEnabled(false);
+        new AlertDialog.Builder(this).setTitle("Choose a new password").setView(password)
+            .setNegativeButton("Cancel",null).setPositiveButton("Save",(dialog,which)->{
+                String value=password.getText().toString();
+                if(value.length()<8){tip("Choose at least 8 characters");return;}
+                request(()->cloud.request("/auth/v1/user",Cloud.obj("password",value),cloud.prefs.getString("access","")),r->tip("Password updated"));
+            }).show();
+    }
     void languageButton(){
         action(languages[lang]+"   ▾",SOFT,v->new AlertDialog.Builder(this).setTitle("Language").setItems(languages,(d,i)->{
             prefs.edit().putInt("language",i).apply();recreate();
@@ -446,6 +459,7 @@ public class MainActivity extends Activity {
     }
     void settings(){
         heading(profile());sub(cloud.prefs.getString("email",""));
+        action("Shopping name · "+author(),SOFT,v->prompt("Name other shoppers see",n->{account.edit().putString("display",n.substring(0,Math.min(36,n.length()))).apply();screen(3);}));
         String photo=account.getString("photo","");
         if(!photo.isEmpty())showPhoto(page,photo,104);
         action("Choose profile picture",SOFT,v->pick(true));
@@ -462,6 +476,7 @@ public class MainActivity extends Activity {
             notifications(!notify);
         });
         sub("Background checks are periodic. Open a group for faster updates.");
+        action("Change password",WHITE,v->changePassword());
         action("Sign out",GOLD,v->confirm("Sign out?","Local lists stay on this phone for your next sign-in.",()->{
             if(busy||loading){tip("Please wait for sync to finish.");return;}
             Alerts.schedule(this,false);
@@ -549,7 +564,7 @@ public class MainActivity extends Activity {
                 draft="";draftPhoto="";save();
             }).show();
     }
-    String author(){return cloud.prefs.getString("email","Shopper").split("@")[0];}
+    String author(){return account.getString("display","Shopper "+me.substring(0,Math.min(4,me.length())));}
     void finishTrip(){
         confirm("Finish shopping?","Save this trip on your phone and clear the active list"+(room.isEmpty()?".":" for everyone."),()->{
             archive(room.isEmpty()?myList():title,encode());undo=encode();items.clear();save();
@@ -658,7 +673,7 @@ public class MainActivity extends Activity {
 
     void basket(){
         LinearLayout h=put(page,line(false),0,false);
-        TextView brand=put(h,label("Mom’s List",28,INK,true),0,true);brand.setTypeface(Typeface.SERIF,Typeface.BOLD);
+        TextView brand=put(h,label("Mom’s List",27,INK,true),0,true);brand.setTypeface(Typeface.SERIF,Typeface.BOLD);
         put(h,button(languages[lang],SOFT,v->new AlertDialog.Builder(this).setItems(languages,(d,i)->{
             prefs.edit().putInt("language",i).apply();recreate();
         }).show()),4,false);
@@ -680,12 +695,12 @@ public class MainActivity extends Activity {
         form.setPadding(dp(12),dp(12),dp(12),dp(12));
         form.setBackground(bg(WHITE,22));form.setElevation(dp(2));
         
-        name=put(form,input(t("Item, e.g. Toor dal","பொருள், எ.கா. அரிசி"),""),0,false);
+        name=put(form,input(tr("Item, e.g. Toor dal|பொருள், எ.கா. அரிசி|सामान, जैसे अरहर दाल|ಉದಾ. ತೊಗರಿ ಬೇಳೆ|ఉదా. కంది పప్పు|ഉദാ. തുവര പരിപ്പ്"),""),0,false);
         LinearLayout fields=put(form,line(false),8,false);
-        qty=put(fields,input(t("Qty","அளவு"),""),0,true);
+        qty=put(fields,input(tr("Qty|அளவு|मात्रा|ಪ್ರಮಾಣ|పరిమాణం|അളവ്"),""),0,true);
         qty.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
         unit=put(fields,units("pcs"),4,false);
-        put(fields,button(t("+ Add","+ சேர்"),GREEN,v->addItem()),4,false);
+        put(fields,button(tr("+ Add|+ சேர்|+ जोड़ें|+ ಸೇರಿಸಿ|+ చేర్చు|+ ചേർക്കുക"),GREEN,v->addItem()),4,false);
         name.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
         name.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NEXT);
         name.setOnEditorActionListener((v,id,event)->{qty.requestFocus();return true;});
@@ -694,7 +709,7 @@ public class MainActivity extends Activity {
             if(event==null||event.getAction()==KeyEvent.ACTION_UP)addItem();
             return true;
         });
-        put(page,label(t("Quick picks","விரைவு தேர்வு"),15,MUTED,true),16,false);
+        put(page,label(tr("Quick picks|விரைவு தேர்வு|झटपट चुनें|ತ್ವರಿತ ಆಯ್ಕೆ|త్వరిత ఎంపిక|വേഗം തിരഞ്ഞെടുക്കാം"),15,MUTED,true),16,false);
         HorizontalScrollView shortcuts=put(page,new HorizontalScrollView(this),6,false);
         shortcuts.setHorizontalScrollBarEnabled(false);
         LinearLayout chips=line(false); shortcuts.addView(chips);
@@ -708,12 +723,12 @@ public class MainActivity extends Activity {
         put(opts,button(tr("Note + photo|குறிப்பு + படம்|नोट + फोटो|ಟಿಪ್ಪಣಿ + ಚಿತ್ರ|గమనిక + ఫోటో|കുറിപ്പ് + ചിത്രം"),SOFT,v->commentDialog()),6,true);
         rows=put(page,line(true),10,false);
         tools=put(page,line(true),0,false);
-        put(tools,button(t("Share","பகிர்"),GREEN,v->share()),14,false);
+        put(tools,button(tr("Share|பகிர்|साझा करें|ಹಂಚಿಕೊಳ್ಳಿ|పంచుకోండి|പങ്കിടുക"),GREEN,v->share()),14,false);
         put(tools,button(tr("Finish trip|முடி|समाप्त|ಮುಗಿಸಿ|ముగించు|പൂർത്തിയാക്കുക"),SOFT,v->finishTrip()),8,false);
         LinearLayout actions=put(tools,line(false),8,false);
-        put(actions,button(t("Clear picked","எடுத்ததை நீக்கு"),SOFT,v->clear(true)),0,true);
-        put(actions,button(t("Clear all","அனைத்தையும் நீக்கு"),WHITE,v->clear(false)),8,true);
-        restore=put(page,button(t("Undo last change","முந்தைய நிலைக்குத் திரும்பு"),GOLD,v->{
+        put(actions,button(tr("Clear picked|எடுத்ததை நீக்கு|खरीदा हटाएँ|ತೆಗೆದುಕೊಂಡವು ತೆಗೆದುಹಾಕಿ|కొన్నవి తొలగించు|എടുത്തവ നീക്കുക"),SOFT,v->clear(true)),0,true);
+        put(actions,button(tr("Clear all|அனைத்தையும் நீக்கு|सब हटाएँ|ಎಲ್ಲ ತೆರವುಗೊಳಿಸಿ|అన్నీ తొలగించు|എല്ലാം മായ്ക്കുക"),WHITE,v->clear(false)),8,true);
+        restore=put(page,button(tr("Undo last change|முந்தைய நிலைக்குத் திரும்பு|पिछला बदलाव हटाएँ|ಕೊನೆಯ ಬದಲಾವಣೆ ರದ್ದು|మార్పు రద్దు|മാറ്റം പഴയപടിയാക്കുക"),GOLD,v->{
             if(undo!=null){decode(undo);undo=null;save();}
         }),8,false);
         render();
@@ -743,7 +758,7 @@ public class MainActivity extends Activity {
         account.edit().putString(key(),value).putBoolean("dirty."+room,!room.isEmpty()).apply();render();sync();
     }
     boolean valid(EditText n,EditText q){
-        if(n.getText().toString().trim().isEmpty()){n.setError(t("Enter an item","பொருளை உள்ளிடவும்"));return false;}
+        if(n.getText().toString().trim().isEmpty()){n.setError(tr("Enter an item|பொருளை உள்ளிடவும்|नाम लिखें|ಹೆಸರು ಬರೆಯಿರಿ|పేరు నమోదు చేయండి|പേര് നൽകുക"));return false;}
         String value=q.getText().toString().trim().replace(',','.');
         if(!value.isEmpty()){
             try{
@@ -757,6 +772,7 @@ public class MainActivity extends Activity {
     }
     void addItem(){
         if(!valid(name,qty))return;
+        if(!room.isEmpty()&&account.getLong("rev."+room,-1)==-1){tip("Wait for this group to load first.");sync();return;}
         undo=encode();
         items.add(new Item(name.getText().toString().trim(),amount(qty),unit.getSelectedItem().toString(),false));
         items.get(items.size()-1).by=author();
@@ -777,8 +793,8 @@ public class MainActivity extends Activity {
             TextView bloom=put(rows,label("✦   ♡   ✦",23,0xffac5919,true),14,false);
             bloom.setGravity(Gravity.CENTER);
             bloom.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            put(rows,label(t("Your basket is empty","கூடை காலியாக உள்ளது"),20,GREEN,true),12,false).setGravity(Gravity.CENTER);
-            put(rows,label(t("Pick a favourite above or enter your first item.","மேலே தேர்வு செய்யவும் அல்லது பொருளை உள்ளிடவும்."),15,MUTED,false),6,false).setGravity(Gravity.CENTER);
+            put(rows,label(tr("Your basket is empty|கூடை காலியாக உள்ளது|आपकी टोकरी खाली है|ಬುಟ್ಟಿ ಖಾಲಿಯಾಗಿದೆ|మీ బుట్ట ఖాళీగా ఉంది|കൂട ശൂന്യമാണ്"),20,GREEN,true),12,false).setGravity(Gravity.CENTER);
+            put(rows,label(tr("Pick a favourite above or enter your first item.|மேலே தேர்வு செய்யவும் அல்லது பொருளை உள்ளிடவும்.|सामान चुनें या नाम लिखें।|ಆಯ್ಕೆ ಮಾಡಿ ಅಥವಾ ಹೆಸರು ಬರೆಯಿರಿ.|వస్తువు ఎంచుకోండి లేదా పేరు రాయండి.|തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ പേര് നൽകുക."),15,MUTED,false),6,false).setGravity(Gravity.CENTER);
         }
         for(boolean picked:new boolean[]{false,true})for(Item i:items){
             if(i.picked!=picked)continue;
@@ -799,19 +815,19 @@ public class MainActivity extends Activity {
             box.setButtonTintList(android.content.res.ColorStateList.valueOf(GREEN));
             if(picked)box.setPaintFlags(box.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG);
             box.setOnClickListener(v->{undo=encode();i.picked=box.isChecked();i.pickedBy=i.picked?author():"";save();});
-            put(row,button(t("Edit","திருத்து"),PAPER,v->edit(i)),6,false).setContentDescription(t("Edit ","திருத்து ")+i.name);
+            put(row,button(tr("Edit|திருத்து|बदलें|ತಿದ್ದು|మార్చు|തിരുത്തുക"),PAPER,v->edit(i)),6,false).setContentDescription(t("Edit ","திருத்து ")+i.name);
         }
     }
     void edit(Item i){
         LinearLayout panel=line(true);panel.setPadding(dp(20),dp(8),dp(20),0);
-        EditText n=put(panel,input(t("Item","பொருள்"),i.name),0,false);
-        EditText q=put(panel,input(t("Quantity","அளவு"),i.qty),6,false);
+        EditText n=put(panel,input(tr("Item|பொருள்|सामान|ವಸ್ತು|వస్తువు|സാധനം"),i.name),0,false);
+        EditText q=put(panel,input(tr("Quantity|அளவு|मात्रा|ಪ್ರಮಾಣ|పరిమాణం|അളവ്"),i.qty),6,false);
         q.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
         Spinner u=put(panel,units(i.unit),4,false);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(t("Edit item","பொருளைத் திருத்து")).setView(panel)
-            .setNegativeButton(t("Cancel","ரத்து"),null).setNeutralButton(t("Delete","நீக்கு"),(d,w)->{
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(tr("Edit item|பொருளைத் திருத்து|सामान बदलें|ವಸ್ತು ತಿದ್ದು|వస్తువును మార్చు|സാധനം തിരുത്തുക")).setView(panel)
+            .setNegativeButton(tr("Cancel|ரத்து|रद्द करें|ರದ್ದು|రద్దు|റദ്ദാക്കുക"),null).setNeutralButton(tr("Delete|நீக்கு|हटाएँ|ಅಳಿಸಿ|తొలగించు|നീക്കുക"),(d,w)->{
                 undo=encode();items.remove(i);save();
-            }).setPositiveButton(t("Save","சேமி"),null).show();
+            }).setPositiveButton(tr("Save|சேமி|सहेजें|ಉಳಿಸಿ|సేవ్|സംരക്ഷിക്കുക"),null).show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             if(!valid(n,q))return;
             undo=encode();i.name=n.getText().toString().trim();i.qty=amount(q);
@@ -825,9 +841,9 @@ public class MainActivity extends Activity {
             undo=encode();
             for(int k=items.size()-1;k>=0;k--)if(items.get(k).picked)items.remove(k);
             save();
-        }else new AlertDialog.Builder(this).setTitle(t("Clear the entire list?","அனைத்தையும் நீக்கவா?"))
+        }else new AlertDialog.Builder(this).setTitle(tr("Clear the entire list?|அனைத்தையும் நீக்கவா?|पूरी सूची हटाएँ?|ಇಡೀ ಪಟ್ಟಿ ಅಳಿಸಬೇಕೇ?|మొత్తం జాబితాను తొలగించాలా?|ലിസ്റ്റ് മുഴുവൻ നീക്കണോ?"))
             .setMessage(t("This removes all "+items.size()+" items, including anything still to buy.","வாங்க வேண்டியவை உட்பட அனைத்தும் நீக்கப்படும்."))
-            .setNegativeButton(t("Keep list","வேண்டாம்"),null).setPositiveButton(t("Clear all","அனைத்தையும் நீக்கு"),(d,w)->{
+            .setNegativeButton(tr("Keep list|வேண்டாம்|सूची रखें|ಪಟ್ಟಿ ಉಳಿಸಿ|జాబితా ఉంచు|ലിസ്റ്റ് സൂക്ഷിക്കുക"),null).setPositiveButton(t("Clear all","அனைத்தையும் நீக்கு"),(d,w)->{
                 undo=encode();items.clear();save();
             }).show();
     }
