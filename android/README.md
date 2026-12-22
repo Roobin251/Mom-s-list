@@ -1,19 +1,24 @@
-# Mom’s List · Android
+# Mom’s List • Android family preview 0.3.0
 
-Typing-only grocery list. Android 6 and newer, Java, native Android views. No third-party runtime dependencies, network access, microphone or login.
+A product of Vyomantra Technologies. Open this directory in Android Studio or use JDK 17, Gradle 8.11.1 and SDK 35 with `gradle :app:assembleDebug`. Java, Android 6+. [App source](app/src/main/java/com/vyomantra/momslist/) · [Founder artwork](app/src/main/assets/product-icons/) · [Supabase migration](../supabase/migrations/).
 
-Use the தமிழ் / EN button to switch interface languages. Enter grocery names in any script supported by the phone’s keyboard and fonts. Item text is preserved as entered. Changing interface language leaves existing names untouched. Units use short labels. Quantity defaults to one. Quick picks fill the form for review.
+## Using the preview
 
-Check off purchases, edit quantities or delete via Edit. Undo restores the previous list after a change. Data stays in app-private local storage. Uninstalling or clearing app data deletes the list. Share sends a text copy to an app you choose.
+1. Create an email account, verify on the same phone, or use the browser Google flow. First login needs connectivity. A signed-in phone retains its account-specific basket offline. Sign out before passing the phone to someone else. Profile lets you choose a local shopping name, personal account picture, language, theme and optional background alerts.
+2. Use the catalogue, quick picks or keyboard. Enter a quantity or accept one. Add comments with a compressed photo via Note + photo. Shared notes include the shopping name, so use a nickname. The profile picture is private to your account.
+3. Groups → New group starts a shared basket. Members may invite unless the creator disables it. Share invitation grants access to the live list. Basket → Share creates an independent copy or plain text. Select WhatsApp in the Android share sheet. One-use links are bearer credentials valid for 48 hours. Share privately. If Android opens a browser, copy the original link into Groups → Open link or share the text to the app.
+4. Finish trip archives a local copy and clears the selected basket for everyone. History can restore a copy or permanently remove a local entry. History is per account per device. Uninstalling clears local data. Debug signing keys can differ between builds.
 
-## Build
+## Account setup
 
-From the android directory with JDK 17, Gradle 8.11.1 and Android SDK 35 run `gradle :app:assembleDebug`. Output is under app/build/outputs/apk/debug. CI debug builds may use different signing keys, so don't rely on a test install for permanent storage.
+- Supabase Auth → URL Configuration → Redirect URLs must include `com.vyomantra.momslist://login/callback`. Email confirmation, password recovery and Google use PKCE. Open the latest email on the requesting phone.
+- Google OAuth **Web application** callback: `https://npdmomhxedfykwswwrhi.supabase.co/auth/v1/callback`. Set the client ID and secret in the Supabase Google provider only. Add testers to the Google consent screen while testing. Use a custom SMTP sender for non-team addresses. No private keys belong in the Android app.
+- To move to another project, run the migration once and change the project URL and publishable key in Cloud.java and the provider check in CI. The key is for public clients. Table access is denied by default. An authenticated RPC checks membership and permissions before changing data. Run the SQL test only on a development database. It rolls back its fixtures.
 
-## Phone checks
+## Limits and checks
 
-- Enable airplane mode. Add அரிசி, Tea powder, दूध and تفاح. Try 0.5 kg and a blank quantity.
-- Switch the interface from English to Tamil. Confirm the names stay unchanged.
-- Rotate during entry, check off an item, edit another, close and reopen.
-- Clear picked items, undo, cancel clearing the whole list, then verify the share preview.
-- Try the smallest available screen with large fonts and a screen reader.
+- This is a debug preview. Use test data. Local app storage includes account tokens, shopping data and photos. Backups are disabled. History is local, active groups and issued copies are on Supabase. Expired shares cannot be redeemed and are pruned when another link is issued.
+- Foreground sync checks the active group every nine seconds. Reopen a group after reconnecting to upload pending edits. If someone else saved first, the newer group version wins and the unsynced local version goes to History for manual recovery. Lists are limited to 600 rows and about 2.2 MB including compressed images.
+- Notifications use Android scheduled jobs, not instant push. Timing varies with battery settings. Re-enable after a restart. The first check establishes a baseline. A WhatsApp message itself alerts the recipient of a direct link.
+- Six interface languages cover navigation, core shopping controls and quick picks. The full catalogue, advanced settings and some messages are English. Product variants need editorial review. The same basket is the placeholder for all missing art.
+- CI tests the sign-in screen, then seeds isolated offline data on a disposable emulator. It does not sign into a real account. Test two phones before release, including invite restrictions, reconnects, photos, direct links, offline conflict recovery and account switching. Configure a verified links domain and stable private signing key before distribution.
