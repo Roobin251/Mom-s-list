@@ -25,11 +25,15 @@ final class Cloud {
         return j;
     }
     static String b64(byte[] b){return Base64.encodeToString(b,Base64.URL_SAFE|Base64.NO_WRAP|Base64.NO_PADDING);}
-    String google() throws Exception{
+    String challenge(String flow) throws Exception{
         byte[] bytes=new byte[48];new SecureRandom().nextBytes(bytes);
         String verifier=b64(bytes);
         String challenge=b64(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes("UTF-8")));
-        prefs.edit().putString("verifier",verifier).apply();
+        prefs.edit().putString("verifier",verifier).putString("flow",flow).apply();
+        return challenge;
+    }
+    String google() throws Exception{
+        String challenge=challenge("google");
         return BASE+"/auth/v1/authorize?provider=google&redirect_to="+Uri.encode(CALLBACK)+"&code_challenge_method=s256&code_challenge="+challenge;
     }
     JSONObject request(String path,JSONObject body,String token)throws Exception{
@@ -37,7 +41,7 @@ final class Cloud {
         h.setConnectTimeout(10000);h.setReadTimeout(14000);h.setInstanceFollowRedirects(false);
         h.setRequestProperty("apikey",KEY);h.setRequestProperty("Content-Type","application/json");
         if(token!=null)h.setRequestProperty("Authorization","Bearer "+token);
-        h.setRequestMethod("POST");h.setDoOutput(true);
+        h.setRequestMethod(path.equals("/auth/v1/user")?"PUT":"POST");h.setDoOutput(true);
         try{
             try(OutputStream out=h.getOutputStream()){out.write(body.toString().getBytes("UTF-8"));}
             int status=h.getResponseCode();InputStream in=status>=400?h.getErrorStream():h.getInputStream();
@@ -51,6 +55,11 @@ final class Cloud {
         }finally{h.disconnect();}
     }
     boolean login(String path,JSONObject params)throws Exception{
+        if(path.equals("signup")||path.equals("recover")){
+            params.put("code_challenge",challenge(path));
+            params.put("code_challenge_method","s256");
+            path+="?redirect_to="+Uri.encode(CALLBACK);
+        }
         JSONObject data=request("/auth/v1/"+path,params,null);
         if(!data.has("access_token"))return false;
         JSONObject user=data.getJSONObject("user");
