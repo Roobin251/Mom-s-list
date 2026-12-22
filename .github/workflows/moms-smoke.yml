@@ -28,7 +28,7 @@ jobs:
           kill -0 "$pid" || { cat /tmp/emu.log; exit 1; }
           timeout 90 adb wait-for-device || { cat /tmp/emu.log; exit 1; }
           timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
-          adb shell wm size 720x1280
+          adb shell wm size 720x1600
           adb shell wm density 320
           adb shell input keyevent 82
           adb shell wm dismiss-keyguard
@@ -69,9 +69,18 @@ jobs:
               print([n.get('text') for n in nodes])
               print(shell('logcat','-b','crash','-d')[-1800:])
               raise AssertionError(text)
+          def screen(name):
+              with open(name+'.png','wb') as image:
+                  image.write(sp.check_output(['adb','exec-out','screencap','-p']))
           for index in range(4):
               start(index)
+              if index==0:
+                  find("Sign in")
+                  screen("signin")
               shell('am','force-stop','com.vyomantra.momslist')
+          # Synthetic offline cache fixture on this disposable emulator only.
+          fixture=b'<map><string name="uid">offline-fixture</string><string name="email">test@example.invalid</string></map>'
+          sp.run(['adb','shell','run-as com.vyomantra.momslist sh -c "cat > shared_prefs/account.xml"'],input=fixture,check=True)
           start(4)
           with open('shopping.png','wb') as image:
               image.write(sp.check_output(['adb','exec-out','screencap','-p']))
@@ -84,6 +93,19 @@ jobs:
           shell('am','force-stop','com.vyomantra.momslist')
           start(5)
           find('Rice\n2 kg')
+          find('Catalogue',True)
+          time.sleep(1)
+          screen("catalogue")
+          shell('input','keyevent','4')
+          time.sleep(.5)
+          find('Profile',True)
+          find('Dark mode',True)
+          time.sleep(.7)
+          find('Light mode')
+          screen("profile-dark")
+          find('Basket',True)
+          screen('shopping-dark')
+          find('English',True)
           find('தமிழ்',True)
           find('அரிசி',True)
           shell('input','keyevent','111')
