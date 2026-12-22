@@ -1,4 +1,17 @@
 # Mom's List
+
+[Open the Android project](android/) · [MainActivity.java](android/app/src/main/java/com/vyomantra/momslist/MainActivity.java) · [Debug builds and phone previews](https://github.com/Roobin251/Mom-s-list/actions/workflows/moms-debug.yml)
+
+**Android prototype · v0.2.0**
+
+Open the `android` folder in Android Studio. The offline app supports typed lists, English and Tamil controls, quick picks, progress, editing, undo and sharing. The welcome screen shows the basket logo, then rotates through four quotes saved locally. Tap to skip it.
+
+From a successful Android debug run, download **MomsList-debug** and extract `app-debug.apk`. **Phone-screens** contains emulator screenshots. Debug builds can have different signing keys. Share a copy of any important list before uninstalling an earlier build, as uninstalling removes local data.
+
+The planning document below includes future ideas beyond the current build.
+
+---
+
 ## Product Planning & Technical Specification
 
 **Company:** Vyomantra Technologies  
