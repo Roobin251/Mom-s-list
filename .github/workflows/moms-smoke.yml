@@ -1,8 +1,5 @@
 name: Offline phone check
-on:
-  push:
-    branches: [android/moms-list]
-    paths: ['.github/workflows/moms-smoke.yml']
+on: workflow_call
 permissions:
   contents: read
   actions: read
@@ -14,8 +11,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: MomsList-debug
-          github-token: ${{ github.token }}
-          run-id: 51091537301
       - name: Start a small Android 11 device
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
@@ -48,9 +43,16 @@ jobs:
           import subprocess as sp, time, re, xml.etree.ElementTree as ET
           def shell(*args):
               return sp.check_output(['adb','shell',*map(str,args)],text=True)
-          def start():
+          def start(index):
               print(shell('am','start','-W','-n','com.vyomantra.momslist/.MainActivity'))
-              time.sleep(1)
+              time.sleep(1.1)
+              with open('welcome-'+str(index)+'.png','wb') as image:
+                  image.write(sp.check_output(['adb','exec-out','screencap','-p']))
+              saved=shell('run-as','com.vyomantra.momslist','cat','shared_prefs/shopping.xml')
+              expected=(index+1)%4
+              assert ET.fromstring(saved).find("./int[@name='nextQuote']").get("value")==str(expected),saved
+              print('Verified rotation position',index)
+              time.sleep(1.8)
           def find(text, tap=False):
               for i in range(3):
                   time.sleep(.4)
@@ -67,7 +69,12 @@ jobs:
               print([n.get('text') for n in nodes])
               print(shell('logcat','-b','crash','-d')[-1800:])
               raise AssertionError(text)
-          start()
+          for index in range(4):
+              start(index)
+              shell('am','force-stop','com.vyomantra.momslist')
+          start(4)
+          with open('shopping.png','wb') as image:
+              image.write(sp.check_output(['adb','exec-out','screencap','-p']))
           find('Rice',True)
           shell('input','text','2')
           time.sleep(.6);shell('input','keyevent','111')
@@ -75,7 +82,7 @@ jobs:
           find('Rice\n2 kg',True)
           find('1 of 1 picked  ·  All done!')
           shell('am','force-stop','com.vyomantra.momslist')
-          start()
+          start(5)
           find('Rice\n2 kg')
           find('தமிழ்',True)
           find('அரிசி',True)
@@ -84,3 +91,9 @@ jobs:
           find('அரிசி\n1 kg')
           find('Rice\n2 kg')
           PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Phone-screens
+          path: '*.png'
+          if-no-files-found: warn
