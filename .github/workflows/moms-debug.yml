@@ -1,10 +1,11 @@
 name: Android debug
 on:
   push:
-    branches: [android/moms-list]
-    paths: ['android/**', '.github/workflows/moms-debug.yml']
+    branches: [main, android/market-refresh]
+    paths: ['android/**', '.github/workflows/moms-debug.yml', '.github/workflows/moms-smoke.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
   debug:
     runs-on: ubuntu-latest
@@ -27,3 +28,7 @@ jobs:
           name: MomsList-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+  offline:
+    needs: debug
+    uses: ./.github/workflows/moms-smoke.yml
